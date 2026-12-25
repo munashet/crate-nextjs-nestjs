@@ -30,3 +30,5 @@ npm run dev
 ## Host it
 
 `compose.yaml` runs the site, the API and PostgreSQL behind a Traefik proxy. Put `HOST` and `DB_PASSWORD` in `.env`, then run `docker compose up -d --build`. The hosted demo goes back to its sample records once a day.
+
+The server looks for a new commit on `main` every minute and puts it live once its checks have passed. If the new version does not start, the previous one comes back.
