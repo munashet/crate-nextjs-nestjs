@@ -88,12 +88,17 @@ export default async function Home({ searchParams }: PageProps<'/'>) {
         invented.
         {process.env.DEMO_RESET === 'on' &&
           ' Add, change and delete what you like: everything is put back once a day.'}
-        <a
-          href={process.env.DOCS_URL ?? 'http://localhost:4000/docs'}
-          className="ml-1.5 text-ink underline underline-offset-4"
-        >
-          API documentation
-        </a>
+        <span className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+          {[
+            ['API documentation', process.env.DOCS_URL ?? 'http://localhost:4000/docs'],
+            ['Source code', 'https://github.com/munashet/crate-nextjs-nestjs'],
+            ['The same app in .NET and React', 'https://crate-dotnet.avelora.co.za'],
+          ].map(([label, href]) => (
+            <a key={href} href={href} className="text-ink underline underline-offset-4">
+              {label}
+            </a>
+          ))}
+        </span>
       </footer>
       {one('deleted') && <UndoToast key={one('deleted')} id={one('deleted')} />}
     </>

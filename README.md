@@ -1,4 +1,4 @@
-# Crate
+# Crate: Next.js and NestJS
 
 A record collection you can browse, search, add to, edit and delete from. A small app that shows one tech stack end to end.
 
