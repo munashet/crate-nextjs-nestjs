@@ -1,0 +1,5 @@
+package-lock.json
+.next
+dist
+.data
+next-env.d.ts

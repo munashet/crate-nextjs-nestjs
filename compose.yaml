@@ -1,0 +1,79 @@
+# The hosted demo: PostgreSQL, the NestJS API and the Next.js site behind the server's Traefik proxy.
+# Needs a .env file with DB_PASSWORD and HOST.
+name: crate
+
+x-limits: &limits
+  restart: unless-stopped
+  mem_limit: 512m
+  security_opt: ['no-new-privileges:true']
+  logging: { driver: json-file, options: { max-size: 10m, max-file: '3' } }
+
+services:
+  crate-db:
+    <<: *limits
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: crate
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes: ['db:/var/lib/postgresql']
+    networks: [default]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'crate']
+      interval: 5s
+      retries: 12
+
+  crate-api:
+    <<: *limits
+    build: { context: ., target: api }
+    image: crate-api
+    environment:
+      DATABASE_URL: postgres://crate:${DB_PASSWORD:?}@crate-db:5432/crate
+      DEMO_RESET: 'on'
+    depends_on: { crate-db: { condition: service_healthy } }
+    networks: [default, coolify]
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:4000/api/records/summary']
+      interval: 10s
+      start_period: 20s
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: coolify
+      traefik.http.routers.crate-api.rule: Host(`${HOST:?}`) && (PathPrefix(`/api/`) || PathPrefix(`/docs`))
+      traefik.http.routers.crate-api.entrypoints: https
+      traefik.http.routers.crate-api.tls.certresolver: letsencrypt
+      traefik.http.services.crate-api.loadbalancer.server.port: '4000'
+
+  crate-web:
+    <<: *limits
+    build: { context: ., target: web }
+    image: crate-web
+    environment:
+      API_URL: http://crate-api:4000
+      DOCS_URL: /docs
+      DEMO_RESET: 'on'
+    depends_on: { crate-api: { condition: service_healthy } }
+    networks: [default, coolify]
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:3000/']
+      interval: 10s
+      start_period: 20s
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: coolify
+      traefik.http.routers.crate-web.rule: Host(`${HOST:?}`)
+      traefik.http.routers.crate-web.entrypoints: https
+      traefik.http.routers.crate-web.tls.certresolver: letsencrypt
+      traefik.http.routers.crate-web.middlewares: crate-gzip
+      traefik.http.middlewares.crate-gzip.compress: 'true'
+      traefik.http.services.crate-web.loadbalancer.server.port: '3000'
+      traefik.http.routers.crate-http.rule: Host(`${HOST:?}`)
+      traefik.http.routers.crate-http.entrypoints: http
+      traefik.http.routers.crate-http.middlewares: crate-https
+      traefik.http.middlewares.crate-https.redirectscheme.scheme: https
+
+volumes:
+  db:
+
+networks:
+  coolify:
+    external: true

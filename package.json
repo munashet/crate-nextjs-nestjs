@@ -1,0 +1,22 @@
+{
+  "name": "crate",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n db,api,web -c blue,red,gray \"npm run db\" \"npm run dev -w api\" \"npm run dev -w web\"",
+    "db": "node scripts/db.mjs",
+    "build": "npm run build -w api && npm run build -w web",
+    "test": "npm test -w api",
+    "e2e": "npm run e2e -w web",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-socket": "0.3.5",
+    "concurrently": "10.1.0",
+    "prettier": "3.10.3"
+  }
+}
